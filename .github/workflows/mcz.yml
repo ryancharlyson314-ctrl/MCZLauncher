@@ -1,0 +1,32 @@
+name: APK MCZ
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o mcz.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - run: mkdir -p /tmp/o && javac -encoding utf-8 --release 8 -d /tmp/o app/src/main/java/br/mcz/core/*.java test/CoreTest.java && java -cp /tmp/o CoreTest > /tmp/testes.txt
+      - run: gradle assembleDebug
+      - run: |
+          D=out/MCZ_Launcher
+          mkdir -p $D/APK $D/CODIGO_FONTE $D/DOCUMENTACAO $D/TESTES
+          cp app/build/outputs/apk/debug/app-debug.apk $D/APK/MCZ_Launcher.apk
+          echo "Toque no APK e permita instalar desta fonte. Versao de teste (debug): o jogo ainda nao abre." > $D/APK/LEIA-ME-INSTALACAO.txt
+          cp -r app test settings.gradle build.gradle $D/CODIGO_FONTE/
+          rm -rf $D/CODIGO_FONTE/app/build
+          cp PROGRESSO.md $D/DOCUMENTACAO/funcionalidades.txt
+          cp /tmp/testes.txt $D/TESTES/relatorio-de-testes.txt
+          echo "APK compilado neste build. Instalacao e uso em aparelho: NAO testados." >> $D/TESTES/relatorio-de-testes.txt
+          echo "v1: interface, importacao de pasta e login Microsoft (sem execucao do jogo)." > $D/CHANGELOG.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MCZ_Launcher_v1
+          path: out
